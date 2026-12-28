@@ -1,13 +1,15 @@
 # Frekans
 
+[Stüdyoyu aç](https://ardacirit.github.io/frekans/)
+
 Frekans tarayıcıda çalışan, Türkçe arayüzlü bir müzik görselleştiricisidir. Hesap, API anahtarı, ayrı sunucu veya özel alan adı istemez. Seçilen ses dosyasını ağ üzerinden göndermez. Açılıştaki örnek sessiz bir tasarım önizlemesidir. Pakette şarkı dosyası yoktur.
 
 ## Kullanım
 
 1. Güncel masaüstü Chrome veya Edge ile `index.html` dosyasını aç. Aynı klasördeki stil ve JavaScript dosyalarını koru. Tek dosyalık sürümün varsa doğrudan onu da açabilirsin.
 2. Bir şarkıyı bırak veya dosya seç. Dosya adı “Sanatçı - Şarkı” biçimindeyse başlıklar otomatik doldurulur.
-3. Katmanlı Reels, Orijinal kesit veya Tam şarkı seç. Kesit yaklaşık 12 ölçüdür. Ses dalgasını kaydırarak başlangıcı değiştirebilirsin. Tempo yanlışsa İnce ayarlar bölümünden değiştir.
-4. Kâğıt, Gece veya Yörünge görünümünü seçip önizlemeyi oynat. MP4 olarak indir düğmesine bas. Tarayıcı otomatik indirmeyi engellerse işlem bitince alttaki indirme bağlantısına bas.
+3. Katmanlı, Orijinal kesit veya Tam şarkı seç. Kesit yaklaşık 12 ölçüdür. Ses dalgasını kaydırarak başlangıcı değiştirebilirsin. Tempo yanlışsa İnce ayarlar bölümünden değiştir.
+4. Kâğıt, Gece veya Yörünge görünümünü seçip önizlemeyi oynat. Telefonda Önizle düğmesini kullan. Bilgisayarda oynatıcının sağındaki simgeyle görüntüyü büyütüp Esc ile geri dönebilirsin. Ses düğmesi yalnızca önizlemeyi etkiler. MP4 olarak indir düğmesine bas. Tarayıcı otomatik indirmeyi engellerse işlem bitince alttaki indirme bağlantısına bas.
 5. Denklem verileri düğmesi, bölüm başlangıçlarını ve katsayıları JSON biçiminde verir.
 
 ## GitHub Pages için

@@ -1,3 +1,4 @@
+import {drawStage} from './stage.js';
 import {trackInfo} from './names.js';
 import {CanvasSource,AudioBufferSource,Output,BufferTarget,Mp4OutputFormat,canEncodeAudio,canEncodeVideo} from 'mediabunny';
 import {registerAacEncoder} from '@mediabunny/aac-encoder';
@@ -5,27 +6,37 @@ import {prepare,demo,stamp,makeDraw} from './draw.js';
 import workerText from './worker-code.js';
 const $=id=>document.getElementById(id),shown=(id,s)=>$(id).hidden=!s,workerURL=URL.createObjectURL(new Blob([workerText],{type:'text/javascript'}));
 const opts={mode:'build',style:'paper',tempo:null,start:null};
-let raw,ctx,analysis,worker,player,clip,draw,playing=false,t=14,anchor,job=null,fileName='',busy=false,outputUrl,dataUrl,raf,epoch=0;
-let demoData=demo();
-const time=()=>stamp(t)+' / '+stamp((analysis||demoData).len);
+let raw,ctx,analysis,worker,player,clip,draw,playing=false,t=14,anchor,job=null,busy=false,outputUrl,dataUrl,raf,epoch=0;
+let demoData=demo(), muted=false, gain;
+drawStage($('ribbons'));
+function timeline(at){
+ const len=(analysis||demoData).len;
+ $('elapsed').textContent=stamp(at);$('duration').textContent=stamp(len);
+ $('seek').value=at;$('seek').style.setProperty('--pct',(at/len*100)+'%');
+ $('seek').setAttribute('aria-valuetext',stamp(at));
+}
 const title=()=>$('song').value.trim()||(raw?'İsimsiz':'DALGA');
 const visual=()=>({...opts,title:title(),artist:$('artist').value.trim()||(raw?'FREKANS':'FREKANS'),note:$('note').value.trim()});
 function clean(){
  if(outputUrl)URL.revokeObjectURL(outputUrl);if(dataUrl)URL.revokeObjectURL(dataUrl);
  outputUrl=dataUrl=null;shown('done',false)
 }
-function render(){draw(t);$('clock').textContent=time();$('seek').value=t}
+function render(){draw(t);timeline(t);$('speed').textContent=$('fps').value+' fps'}
 function update(){
  clean();draw=makeDraw($('canvas'),analysis||demoData,visual());render()
 }
 function progress(p,msg){shown('progress',true);$('status').textContent=msg;$('progress').querySelector('progress').value=p}
 function lock(on){
- busy=on;document.querySelectorAll('.editor button,.editor input,.editor select,#play,#seek').forEach(e=>e.disabled=on&&e.id!=='cancel');
+ busy=on;document.querySelectorAll('.editor button,.editor input,.editor select,#play,#seek,#restart').forEach(e=>e.disabled=on&&e.id!=='cancel');
  if(!on)shown('progress',false);
+ $('drop').classList.toggle('loaded',!!raw);
+ $('mute').disabled=!analysis||on;
+ volume();
+ $('export').querySelector('path').setAttribute('d',!raw?'M12 3v12m-5-7 5-5 5 5M4 15v4q0 1 1 1h14q1 0 1-1v-4':'M12 3v12m-5-5 5 5 5-5M4 15v4q0 1 1 1h14q1 0 1-1v-4');
  $('exportTxt').textContent=on?'İşleniyor…':analysis?'MP4 olarak indir':raw?'Yeniden analiz et':'Şarkı seç';
  $('export').classList.toggle('ready',!!analysis&&!on)
 }
-function fail(e){if(!analysis){shown('tracktime',false);t=14;$('seek').max=30;$('badge').textContent='Örnek görünüm';update()}$('error').textContent=String(e?.message||e);lock(false)}
+function fail(e){if(!analysis){shown('tracktime',false);t=14;$('seek').max=30;$('badge').textContent='Sessiz örnek';update()}$('error').textContent=String(e?.message||e);lock(false)}
 function pause(){
  if(playing){playing=false;cancelAnimationFrame(raf);if(player){player.onended=null;try{player.stop()}catch{}player.disconnect();player=null}}
  $('play').setAttribute('aria-label','Oynat');$('play').innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3v18l15-9z"/></svg>'
@@ -36,7 +47,7 @@ async function play(){
  let len=(analysis||demoData).len;
  if(t>=len-.03)t=0;
  if(clip){
-  await ctx.resume();player=ctx.createBufferSource();player.buffer=clip;player.connect(ctx.destination);player.start(0,t);
+  await ctx.resume();player=ctx.createBufferSource();player.buffer=clip;if(!gain){gain=ctx.createGain();gain.connect(ctx.destination)}gain.gain.value=muted?0:1;player.connect(gain);player.start(0,t);
  }
  anchor=(clip?ctx.currentTime:performance.now()/1000)-t;playing=true;
  $('play').setAttribute('aria-label','Durdur');$('play').innerHTML='Ⅱ';
@@ -50,9 +61,9 @@ function wave(){
  shown('tracktime',opts.mode!=='full');
  let r=analysis,w=$('wave'),g=w.getContext('2d');w.width=1200;w.height=108;
  const start=+(opts.start??r.chosen),lo=start/r.duration,hi=lo+r.len/r.duration;
- g.fillStyle='#ed59351b';g.fillRect(lo*1200,0,(hi-lo)*1200,108);
+ g.fillStyle='#ba9cff23';g.fillRect(lo*1200,0,(hi-lo)*1200,108);
  let peak=Math.max(.001,...r.wave);
- r.wave.forEach((v,i)=>{let x=i/r.wave.length;g.fillStyle=x>=lo&&x<=hi?'#d94a24':'#c9c8c2';let h=Math.max(4,91*v/peak);g.fillRect(x*1200,54-h/2,4.5,h)});
+ r.wave.forEach((v,i)=>{let x=i/r.wave.length;g.fillStyle=x>=lo&&x<=hi?'#c0a6ff':'#595967';let h=Math.max(4,91*v/peak);g.fillRect(x*1200,54-h/2,4.5,h)});
  $('times').textContent=stamp(start)+' – '+stamp(start+r.len)+'  ·  '+r.bpm+' BPM';
 }
 function analyze(){
@@ -84,7 +95,7 @@ function analyze(){
 }
 async function load(file){
  if(!file||busy)return;
- pause();clean();lock(true);fileName=file.name;
+ pause();clean();lock(true);
  const id=++epoch;progress(.01,'Ses dosyası açılıyor…');$('error').textContent='';
  try{
   if(!ctx)ctx=new AudioContext({sampleRate:44100});
@@ -103,14 +114,14 @@ $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 $('drop').onclick=()=>$('file').click();
 window.ondragover=e=>{e.preventDefault();$('drop').classList.add('drag')};
 window.ondragleave=()=>$('drop').classList.remove('drag');
-window.ondrop=e=>{e.preventDefault();$('drop').classList.remove('drag');load(e.dataTransfer.files[0])};
+window.ondrop=e=>{e.preventDefault();if(editor.inert)zoom(false);$('drop').classList.remove('drag');load(e.dataTransfer.files[0])};
 for(let group of ['style','mode']){
  const btns=[...$(group).querySelectorAll('button')];
  btns.forEach((b,i)=>b.onclick=()=>{
-  if(busy)return;
+  if(busy||opts[group]===b.dataset.key)return;
   btns.forEach(z=>z.setAttribute('aria-pressed',String(z===b)));opts[group]=b.dataset.key;
   if(group==='mode'){
-   $('hint').textContent=['Katmanlar sırayla girer. Basla birlikte orijinal miks başlar.','Seçtiğin bölüm orijinal haliyle çalar.','Şarkının tümü, baştan sona kesintisiz.'][i];
+   $('hint').textContent=['Sesler sırayla eklenir. Beşinci katmanda tüm sesler çalar.','Seçtiğin bölüm orijinal haliyle çalar.','Şarkının tümü, baştan sona kesintisiz.'][i];
    if(raw)analyze();else{demoData.onset=i?0:2.5;prepare(demoData);update()}
   }else update()
  })
@@ -123,7 +134,7 @@ $('help').onclick=()=>$('dialog').showModal();$('close').onclick=()=>$('dialog')
 $('cancel').onclick=()=>{
  epoch++;if(job){job.abort=true;return}
  if(worker)worker.terminate();worker=null;lock(false);$('error').textContent='İşlem iptal edildi. Tekrar deneyebilirsin.';
- if(raw){analysis=clip=null;shown('tracktime',false);t=14;$('seek').max=30;$('badge').textContent='Örnek görünüm';update();lock(false)}
+ if(raw){analysis=clip=null;shown('tracktime',false);t=14;$('seek').max=30;$('badge').textContent='Sessiz örnek';update();lock(false)}
 };
 function downloadData(){
  const {sections,bpm,chosen,len,onset}=analysis,polar=opts.style==='orbit';
@@ -151,7 +162,7 @@ async function encode(){
    if(state.abort){await out.cancel();return}
    draw(i/fps);
    await vs.add(i/fps,1/fps);
-   if(i%15===0){progress(.04+i/n*.95,'Video oluşturuluyor · %'+Math.floor(100*i/n));$('seek').value=i/fps;$('clock').textContent=stamp(i/fps)+' / '+stamp(analysis.len);await new Promise(resolve=>setTimeout(resolve,0))}
+   if(i%15===0){progress(.04+i/n*.95,'Video oluşturuluyor · %'+Math.floor(100*i/n));timeline(i/fps);await new Promise(resolve=>setTimeout(resolve,0))}
   }
   vs.close();await out.finalize();
   const link=$('save');link.href=outputUrl=URL.createObjectURL(new Blob([target.buffer],{type:'video/mp4'}));
@@ -161,3 +172,51 @@ async function encode(){
 }
 $('export').onclick=encode;
 update();lock(false);
+
+$('settings').ontoggle=()=>{
+ if($('settings').open)$('settings').scrollIntoView({block:'nearest'});
+};
+$('restart').onclick=()=>{
+ if(busy)return;
+ const resume=playing;pause();t=0;render();if(resume)play().catch(fail);
+};
+function volume(){
+ if(gain)gain.gain.value=muted?0:1;
+ $('mute').querySelector('path').setAttribute('d','M3 9h4l5-4v14l-5-4H3z'+(muted?'M16 9l6 6m0-6-6 6':'M16 9q3 3 0 6M19 5q7 7 0 14'));
+ $('mute').title=!analysis?'Örnek sessizdir':muted?'Sesi aç':'Sesi kapat';
+ $('mute').setAttribute('aria-label',$('mute').title);
+}
+$('mute').onclick=()=>{muted=!muted;volume()};
+const editor=document.querySelector('.editor');
+let trigger;
+function zoom(open){
+ if(open)trigger=document.activeElement;
+ else if(matchMedia('(max-width:760px)').matches)pause();
+ document.body.classList.toggle('zoom',open);
+ editor.inert=document.querySelector('header').inert=open;
+ $('expand').title=open?'Küçült':'Önizlemeyi büyüt';
+ $('expand').setAttribute('aria-label',$('expand').title);
+ $('expand').querySelector('path').setAttribute('d',open?'M9 4v5H4m11-5v5h5m0 6h-5v5M9 20v-5H4':'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5');
+ if(open)$('back').focus();else trigger?.focus();
+}
+$('mobile').onclick=()=>zoom(true);
+$('expand').onclick=()=>zoom(!editor.inert);
+$('back').onclick=()=>zoom(false);
+document.addEventListener('keydown',e=>{
+ if($('dialog').open)return;
+ if(e.key==='Escape'&&editor.inert)zoom(false);
+ if(e.code==='Space'&&e.target===document.body&&(editor.inert||!matchMedia('(max-width:760px)').matches)){e.preventDefault();play().catch(fail)}
+});
+const original=['fileLabel','fileNote','hint','badge'].map(id=>[$(id),$(id).innerHTML]);
+$('reset').onclick=()=>{
+ if(busy)return;
+ pause();clean();raw=analysis=clip=null;muted=false;volume();
+ Object.assign(opts,{mode:'build',style:'paper',tempo:null,start:null});
+ for(const id of ['song','artist','note','tempo'])$(id).value='';
+ $('tempo').placeholder='Otomatik';$('fps').value='60';$('error').textContent='';
+ for(const [el,value] of original)el.innerHTML=value;
+ document.querySelectorAll('[data-key]').forEach(el=>el.setAttribute('aria-pressed',String(['build','paper'].includes(el.dataset.key))));
+ demoData=demo();t=14;$('seek').max=30;shown('tracktime',false);
+ $('settings').open=false;update();lock(false);
+ document.querySelector('.tools').scrollTop=0;
+};
