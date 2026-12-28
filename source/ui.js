@@ -2,7 +2,7 @@ import {drawStage} from './stage.js';
 import {trackInfo} from './names.js';
 import {CanvasSource,AudioBufferSource,Output,BufferTarget,Mp4OutputFormat,canEncodeAudio,canEncodeVideo} from 'mediabunny';
 import {registerAacEncoder} from '@mediabunny/aac-encoder';
-import {prepare,demo,stamp,makeDraw} from './draw.js';
+import {prepare,demo,stamp,makeDraw,layout} from './draw.js';
 import workerText from './worker-code.js';
 const $=id=>document.getElementById(id),shown=(id,s)=>$(id).hidden=!s,workerURL=URL.createObjectURL(new Blob([workerText],{type:'text/javascript'}));
 const opts={mode:'build',style:'paper',tempo:null,start:null};
@@ -138,7 +138,8 @@ $('cancel').onclick=()=>{
 };
 function downloadData(){
  const {sections,bpm,chosen,len,onset}=analysis,polar=opts.style==='orbit';
- const meta={...visual(),bpm,start:chosen,length:len,layerInterval:onset,omega:'pi/T',radius:polar,scale:polar?.7:1,offsets:polar?[3.9,2.97,2,1.06,4.88]:[.52,2.05,-2.04,-4.06,3.60],sections:sections.map(s=>({...s,tracks:s.tracks.map(tr=>tr?.coef?{coef:tr.coef}:tr)}))};
+ const {scale,offsets,factors}=layout(polar);
+ const meta={...visual(),bpm,start:chosen,length:len,layerInterval:onset,omega:'pi/T',radius:polar,scale,offsets,sections:sections.map(s=>({...s,tracks:s.tracks.map((tr,i)=>tr?.coef?{coef:tr.coef.map(v=>v*factors[i])}:tr)}))};
  let a=document.createElement('a');if(dataUrl)URL.revokeObjectURL(dataUrl);a.href=dataUrl=URL.createObjectURL(new Blob([JSON.stringify(meta)],{type:'application/json'}));a.download=title()+'-veri.json';a.click()
 }
 $('data').onclick=downloadData;

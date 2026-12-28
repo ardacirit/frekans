@@ -1,4 +1,8 @@
-const pi=Math.PI,base=[.52,2.05,-2.04,-4.06,3.60],rings=[3.9,2.97,2,1.06,4.88];
+const pi=Math.PI,base=[.26,2.08,-2.13,-4.82,3.46],rings=[3.9,2.97,2,1.06,4.88];
+const range=[1.52,1,1,2.31,1.38];
+export function layout(polar){
+ return {offsets:polar?rings:base,scale:polar?.7:1,factors:polar?[1,1,1,1,1]:range};
+}
 const names=['Melodi','Tiz davul','Pes davul','Vokal','Bas'];
 const light=['#d0452c','#078673','#305bc0','#973f94','#bd7009'],night=['#ffa488','#68debd','#95baff','#e6a5ff','#ffce6b'];
 const num=(x,n=2)=>x.toFixed(n).replace('.',',').replace('-','−');
@@ -7,24 +11,32 @@ export const stamp=t=>pad(t/60)+':'+pad(t%60);
 const text=(c,s,x,y,font,color,align='left',max=1000)=>{c.fillStyle=color;c.textAlign=align;c.font=font;c.textBaseline='middle';c.fillText(s,x,y,max)};
 function dot(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,pi*2);c.fill()}
 function line(c,x,y,x2,y2,color,w=1){c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
-function series(arr,dt,left,T){
- const n=Math.max(4,Math.ceil(T*22)),s=[],coef=[];
+function series(arr,dt,left,T,i){
+ const n=Math.max(4,Math.ceil(T*[34,0,0,47,28][i])),s=[],coef=[];
+ const sample=k=>arr[Math.max(0,Math.min(arr.length-1,k))];
  for(let j=0;j<=n;j++){
-  const p=Math.round((left+T*j/n)/dt);
-  let v=0,z=0;
-  for(let l=-3;l<=3;l++){const k=Math.min(arr.length-1,Math.max(0,p+l));v+=arr[k]*(4-Math.abs(l));z+=4-Math.abs(l)}
-  s.push(.04+.89*v/z)
+  const f=(left+T*j/n)/dt;
+  const k=Math.floor(f);
+  s.push(sample(k)+(sample(k+1)-sample(k))*(f-k))
  }
  for(let k=0;k<=n;k++){
   let sum=0;
   for(let j=0;j<=n;j++)sum+=s[j]*Math.cos(pi*j*k/n)*(j&&j<n?1:.5);
-  coef.push(sum*(k&&k<n?2:1)/n)
+  coef.push(sum*(k&&k<n?2:1)/n*Math.exp(-1.25*(k/n)**2))
  }
  const count=Math.ceil(T*210),v=new Float32Array(count+1);
  for(let i=0;i<=count;i++){
   let z=2*Math.cos(i*pi/count),b=0,a=0;
   for(let k=n;k>0;k--){let p=z*b-a+coef[k];a=b;b=p}
   v[i]=coef[0]+z*b*.5-a
+ }
+ // Bound the trigonometric interpolant by rescaling its coefficients,
+ // not by clipping the path, so the displayed equation stays valid.
+ const low=Math.min(0,...v),high=Math.max(1,...v);
+ if(low<0||high>1){
+  coef[0]-=low;
+  for(let j=0;j<coef.length;j++)coef[j]/=high-low;
+  for(let j=0;j<v.length;j++)v[j]=(v[j]-low)/(high-low);
  }
  return {coef,v,rate:count/T}
 }
@@ -53,7 +65,7 @@ export function prepare(r){
   const left=Math.max(0,start-2),T=end-left;
   const tracks=meters.map((a,i)=>{
    if(i>=active)return null;
-   if(!allHits[i])return series(a,dt,left,T);
+   if(!allHits[i])return series(a,dt,left,T,i);
    let h=allHits[i].filter(row=>row[0]>=Math.max(onset*i,left-.1)&&row[0]<end+.05);
    if(i===2)return {dots:h.flatMap(([p,z,k,levels])=>levels.map((v,m)=>[p+(m-2)*.02,v])).filter(([s,v])=>v>.045&&s>=Math.max(onset*i,left)&&s<=end)};
    return {h:h.filter(row=>row[0]<end)};
@@ -115,7 +127,7 @@ export function makeDraw(canvas,r,settings){
    line(q,84,y0,996,y0,gray,2);line(q,x0,447,x0,1107,gray,2);
    for(const d of [-1,1]){line(q,996,y0,983,y0+6*d,gray,2);line(q,x0,444,x0+6*d,457,gray,2)}
    for(let j=-4;j<=4;j++){line(q,x0+105*j,y0-5,x0+105*j,y0+5,gray,1.5);line(q,x0-4,y0+65*j,x0+4,y0+65*j,gray,1.5)}
-   text(q,'y',556,442,'italic 40px '+serif,fg);text(q,'x',984,y0+34,'italic 40px '+serif,fg);
+   text(q,'y',556,420,'italic 34px '+serif,fg);text(q,'x',984,y0+34,'italic 40px '+serif,fg);
    for(const [x,s] of [[116,'−1 s'],[518,'0'],[941,'1 s']])text(q,s,x,y0+28,'26px '+serif,gray,'center');
   }else{
    for(let j=1;j<=11;j++){q.beginPath();q.arc(x0,y0,j*30,0,2*pi);q.strokeStyle=j%2?'#242931':'#353b43';q.lineWidth=1.5;q.stroke()}
@@ -128,7 +140,7 @@ export function makeDraw(canvas,r,settings){
   const sub='₁₂₃₄₅';
   for(let i=0;i<sec.active;i++){
    const tr=sec.tracks[i],y=1310+98*i,rad=nightMode;
-   const b=(rad?rings:base)[i],scale=rad?.7:1,dc=b+(tr.coef?tr.coef[0]*scale:0);
+   const b=(rad?rings:base)[i],scale=rad?.7:range[i],dc=b+(tr.coef?tr.coef[0]*scale:0);
    dot(q,95,y,8,cols[i]);text(q,names[i],120,y,'600 31px '+sans,cols[i]);
    let order=tr.coef?tr.coef.length-1:(tr.h||tr.dots).length;
    text(q,(rad?'r':'y')+sub[i]+'(t) = '+num(dc)+(order?' +':''),287,y,'italic 41px '+serif,fg,'left',223);
@@ -164,10 +176,10 @@ export function makeDraw(canvas,r,settings){
      let phase=-pi*at,rad=60*(rings[i]+gain*level);
      return [x0+rad*Math.cos(phase),y0+rad*Math.sin(phase)]
     }
-    return [120+(at-left)*420,y0-65*(base[i]+level)]
+    return [120+(at-left)*420,y0-65*(base[i]+range[i]*level)]
    }
    function halo(p){dot(c,...p,18,color+'29');dot(c,...p,8,color)}
-   c.strokeStyle=color;c.lineWidth=3.35;
+   c.strokeStyle=color;c.lineWidth=i===3?5.2:tr.coef?4.1:3.35;
    if(tr.coef){
     c.beginPath();let last=null;
     for(let j=Math.max(0,Math.ceil((lo-s.left)*tr.rate));j<=Math.floor((right-s.left)*tr.rate)&&j<tr.v.length;j++){
