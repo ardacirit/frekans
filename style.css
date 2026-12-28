@@ -175,3 +175,7 @@ body.zoom .format{margin-left:auto;margin-right:22px}
  #drop .upload{width:30px;height:32px}
  .git{height:19px;width:19px}
 }
+
+.instrumental{display:flex;align-items:flex-start;gap:10px;margin:15px 0;cursor:pointer}
+.instrumental input{width:17px;height:17px;flex:none;margin:2px 0;cursor:pointer;accent-color:var(--accent)}
+.instrumental small{display:block;margin-top:3px}

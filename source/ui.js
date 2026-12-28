@@ -16,7 +16,7 @@ function timeline(at){
  $('seek').setAttribute('aria-valuetext',stamp(at));
 }
 const title=()=>$('song').value.trim()||(raw?'İsimsiz':'DALGA');
-const visual=()=>({...opts,title:title(),artist:$('artist').value.trim()||(raw?'FREKANS':'FREKANS'),note:$('note').value.trim()});
+const visual=()=>({...opts,title:title(),artist:$('artist').value.trim()||'FREKANS',instrumental:$('instrumental').checked,note:$('note').value.trim()});
 function clean(){
  if(outputUrl)URL.revokeObjectURL(outputUrl);if(dataUrl)URL.revokeObjectURL(dataUrl);
  outputUrl=dataUrl=null;shown('done',false)
@@ -106,6 +106,7 @@ async function load(file){
   if(id!==epoch)return;
   const info=trackInfo(file.name);
   $('artist').value=info.artist;$('song').value=info.title;
+  $('instrumental').checked=false;
   $('fileLabel').textContent=file.name;$('note').value=info.note;opts.start=opts.tempo=null;$('tempo').value='';
   analysis=clip=null;shown('tracktime',false);analyze()
  }catch(e){if(id===epoch)fail(e.name==='EncodingError'?'Bu ses dosyası açılamadı. MP3 veya WAV dene.':e)}
@@ -129,7 +130,7 @@ for(let group of ['style','mode']){
 $('tempo').onchange=e=>{opts.tempo=e.target.value?Math.min(220,Math.max(45,Math.round(+e.target.value))):null;e.target.value=opts.tempo||'';opts.start=null;analyze()};
 $('start').oninput=e=>{opts.start=+e.target.value;wave()};
 $('start').onchange=()=>analyze();$('auto').onclick=()=>{opts.start=null;analyze()};
-for(const name of ['artist','song','note','fps'])$(name).oninput=update;
+for(const name of ['artist','song','note','fps','instrumental'])$(name).oninput=update;
 $('help').onclick=()=>$('dialog').showModal();$('close').onclick=()=>$('dialog').close();
 $('cancel').onclick=()=>{
  epoch++;if(job){job.abort=true;return}
@@ -218,6 +219,7 @@ $('reset').onclick=()=>{
  for(const [el,value] of original)el.innerHTML=value;
  document.querySelectorAll('[data-key]').forEach(el=>el.setAttribute('aria-pressed',String(['build','paper'].includes(el.dataset.key))));
  demoData=demo();t=14;$('seek').max=30;shown('tracktime',false);
+ $('instrumental').checked=false;
  $('settings').open=false;update();lock(false);
  document.querySelector('.tools').scrollTop=0;
 };

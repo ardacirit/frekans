@@ -136,12 +136,12 @@ export function makeDraw(canvas,r,settings){
   }
   line(q,84,1155,987,1155,fg,2);
   text(q,'Eğri denklemleri',82,1212,'italic bold 49px '+serif,fg);
-  text(q,'ω = π / T',976,1212,'italic 40px '+serif,gray,'right');
+  text(q,nightMode?'θ = −πt     ω = π / T':'ω = π / T',976,1212,'italic 40px '+serif,gray,'right');
   const sub='₁₂₃₄₅';
   for(let i=0;i<sec.active;i++){
    const tr=sec.tracks[i],y=1310+98*i,rad=nightMode;
    const b=(rad?rings:base)[i],scale=rad?.7:range[i],dc=b+(tr.coef?tr.coef[0]*scale:0);
-   dot(q,95,y,8,cols[i]);text(q,names[i],120,y,'600 31px '+sans,cols[i]);
+   dot(q,95,y,8,cols[i]);text(q,i===3&&settings.instrumental?'Merkez':names[i],120,y,'600 31px '+sans,cols[i]);
    let order=tr.coef?tr.coef.length-1:(tr.h||tr.dots).length;
    text(q,(rad?'r':'y')+sub[i]+'(t) = '+num(dc)+(order?' +':''),287,y,'italic 41px '+serif,fg,'left',223);
    if(order){

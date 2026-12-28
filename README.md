@@ -24,6 +24,8 @@ Ses yerel olarak 44.100 Hz stereo biçiminde çözülür. Tempo ve bölüm seçi
 
 Vokal çizgisi, stereo merkezdeki enerjiyi ve baskın harmoniklerden tahmin edilen ses perdesini birlikte izler. Melodi için sağ ve sol kanal farkı ile geriye kalan enstrüman enerjisi kullanılır. Vokalle birlikte değişen stereo bilginin ağırlığı azaltılır. Bas çizgisi düşük frekanslardaki enerji ve bu enerjinin frekans dağılımını gösterir. Değerler kesit düzeyinde ölçeklenir. Eğri yüksekliğinden doğrudan Hertz ya da desibel okunamaz.
 
+Vokalsiz bir kesitte İnce ayarlar bölümündeki Vokalsiz kesit seçeneği dördüncü eğriyi Merkez olarak etiketler. Bu seçenek sesi ve katsayıları değiştirmez. Merkezdeki solo enstrümanlar da bu eğriyi hareket ettirebilir. Dosya değişince seçenek sıfırlanır.
+
 Denklemler sadece bölüm geçişlerinde güncellenir. Eksenlerin merkezi görünür iki saniyenin ortasıdır. JSON içindeki zamanlar, çıkarılan videonun başından itibaren saniye cinsindendir. Her bölümde yerel t = video zamanı − left, T = end − left ve ω = π/T. Sürekli eğriler için coef dizisinin k numaralı elemanı cos(kωt) ile çarpılıp toplanır. Görünümün scale değeriyle çarpılıp ilgili offsets değeri eklenir. Ekranda sabit terim iki ondalığa yuvarlanır. Tiz davulda h satırları başlangıç, genlik ve üstel sönüm katsayısıdır. W ilk 100 milisaniyeyi gösterir. Pes davulda dots zaman ve yükseklik çiftleridir. δ yalnızca ilgili zamanda 1 olur. Yörünge görünümünde açı −π × video zamanı, yarıçap ise denklemin değeridir. Denklemler görsel eğrilere aittir. Ses kullanıcının kaydından gelir.
 
 ## Uyumluluk ve geliştirme
