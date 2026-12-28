@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frekans · Müziği çiz</title><meta name="theme-color" content="#f6f5f0"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23ed5935'/%3E%3Cpath d='M6 24 Q12 0 18 24 T30 24 T42 24' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"><link href="style.css" rel="stylesheet"></head>
+<body>
+<header><div class="bar"><div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3"><path d="M2 21C7 21 6 11 10 11S12 34 17 34 19 6 24 6 26 29 30 29 33 19 38 19" stroke-linecap="round"/></svg>Frekans</div><div class="links"><span class="private"><i></i> Cihazında çalışır</span><button id="help">Nasıl çalışır? <span>?</span></button></div></div></header>
+<main>
+<section class="editor">
+<div class="intro"><h1>Müziği <em>çiz.</em></h1>
+<p>Şarkını seç. Ses katmanlarını hareketli denklemlere dönüştür.</p></div>
+<input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
+<button id="drop">
+<svg viewBox="0 0 40 40" width="35" height="35" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 27V6m-7 7 7-7 7 7M6 24v7a3 3 0 003 3h22a3 3 0 003-3v-7"/></svg>
+<span><strong id="fileLabel">Şarkı seç veya buraya bırak</strong><small id="fileNote">MP3, WAV, M4A, FLAC</small></span><span class="change">Seç</span>
+</button>
+<div id="tracktime" hidden><canvas id="wave" aria-label="Şarkının ses dalgası"></canvas><input id="start" type="range" min="0" step=".01" value="0" aria-label="Kesit başlangıcı"><div class="row"><small id="times"></small><button id="auto">Otomatik seç</button></div></div>
+<div class="inputs"><label>Şarkı adı<input id="song" type="text" maxlength="64" placeholder="DALGA" autocomplete="off"></label><label>Sanatçı<input id="artist" maxlength="56" type="text" placeholder="Frekans" autocomplete="off"></label></div>
+<fieldset><legend>Video</legend><div class="seg" id="mode"><button data-key="build" aria-pressed="true">Katmanlı Reels</button><button data-key="clip">Orijinal kesit</button><button data-key="full">Tam şarkı</button></div>
+<small id="hint">Katmanlar sırayla girer. Basla birlikte orijinal miks başlar.</small></fieldset>
+<fieldset><legend>Görünüm</legend>
+<div id="style" class="styles">
+<button data-key="paper" aria-pressed="true"><span class="swatch"></span>Kâğıt</button>
+<button data-key="ink"><span class="swatch dark"></span>Gece</button>
+<button data-key="orbit"><span class="swatch polar"></span>Yörünge</button>
+</div></fieldset>
+<details id="settings"><summary>İnce ayarlar</summary>
+<div class="inputs"><label>Tempo (BPM)<input id="tempo" type="number" min="45" max="220" placeholder="Otomatik"></label><label>Kare hızı<select id="fps"><option value="60">60 fps</option><option value="30">30 fps</option></select></label></div>
+<label>Alt başlık<input id="note" placeholder="Sesin matematiği" maxlength="80"></label>
+</details>
+<button id="export"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span id="exportTxt">Şarkı seç</span></button>
+<div id="progress" hidden><div class="row"><span id="status" role="status"></span><button id="cancel">İptal</button></div><progress max="1"></progress></div>
+<div id="done" hidden><a id="save" download>MP4’ü indir ↓</a><button id="data">Denklem verileri ↓</button></div>
+<p id="error" role="alert"></p>
+</section>
+<section class="studio">
+<div class="preview"><div class="caption"><span id="badge">Örnek görünüm</span><span>9:16 &nbsp; / &nbsp; 1080 × 1920</span></div>
+<div class="frame"><canvas id="canvas" width="1080" height="1920" aria-label="Dikey video önizlemesi"></canvas></div>
+<div class="controls"><button id="play" aria-label="Oynat"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3v18l15-9z"/></svg></button><input id="seek" aria-label="Video konumu" type="range" min="0" max="30" step=".001" value="14"><span id="clock">00:14 / 00:30</span></div>
+</div></section></main>
+<dialog id="dialog"><button id="close" aria-label="Kapat">×</button><h2>Frekans</h2><p>Bir ses dosyası seç. Dosyan bu tarayıcıda kalır. Önizlemede oynatıp başlangıcı dalga üzerinde kaydırabilirsin.</p><p><b>Katmanlı Reels</b> yaklaşık 12 ölçü sürer. İlk dört ölçüde sesler sırayla eklenir. <b>Orijinal kesit</b> aynı bölümü tüm seslerle çalar. <b>Tam şarkı</b> baştan sona kullanır.</p><p>Tempo ve katmanlar tahminidir. Frekans, vuruş ve stereo bilgisiyle ayrılan katmanlarda diğer sesler duyulabilir. Tempo yanlışsa İnce ayarlar’dan düzeltebilirsin.</p><p>Denklemler bölüm içinde sabittir. Eğriler yerel zamanın fonksiyonlarıdır. Katsayıları ve vuruşları videoyla birlikte indirebilirsin. Yörünge görünümünde yarıçapı denklem, açıyı ise zaman belirler.</p><p>MP4 için güncel Chrome veya Edge önerilir. Dışa aktarırken sekmeyi açık tut.</p></dialog>
+<script defer src="studio.js"></script>
+</body></html>

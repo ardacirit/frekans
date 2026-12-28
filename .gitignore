@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+worker-code.js
+worker.txt
+*.mp3
+*.m4a
+*.flac
+*.wav
+*.mp4
